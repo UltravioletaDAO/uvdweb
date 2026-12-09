@@ -22,6 +22,7 @@ con Amplify como origen. Vive en `infra/terraform/edge/` (estado en
 | `aws_cloudfront_function.request` | `www` → apex 301 (la regla que antes hacía Amplify) y `Accept: text/markdown` → reescribe la página a su `.md` (`var.markdown_routes`, fallback `/index.md`); marca la request con `x-uvd-markdown` |
 | `aws_cloudfront_function.response` | `Vary: Accept` en páginas HTML y Markdown; charset y `x-markdown-tokens` en el Markdown negociado |
 | `aws_route53_record.apex_a`, `.www` | El dominio de marca, bajo estado. `var.dns_target` decide a dónde apuntan |
+| `aws_route53_record.caa` | CAA del apex: solo Amazon (ACM) y Let's Encrypt emiten para el dominio y **todos** sus subdominios. Antes de sacar o sumar una CA, ver el comentario en `dns.tf` |
 
 Los `.md` que se sirven son los que publica la SPA en `public/` (`index.md`, `auth.md`).
 Una página nueva con Markdown propio se agrega en `var.markdown_routes` y en

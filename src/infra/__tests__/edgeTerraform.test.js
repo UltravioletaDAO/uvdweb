@@ -5,6 +5,8 @@
 //   - prevent_destroy en la validación de ACM (Terraform no deja esperar ese error en un test);
 //   - que .gitattributes dé eol=lf a las plantillas de las funciones en cualquier checkout;
 //   - que functions.tf normalice CRLF, que en un checkout con LF no cambia nada visible.
+// Y, para que el CI lo vea en cada PR, el CAA del apex (dns.tf): un emisor en uso que falte
+// hace fallar la próxima renovación de su certificado en cualquier subdominio.
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -72,5 +74,35 @@ describe('borde: fin de línea del código de las CloudFront Functions', () => {
     });
     expect(out).toContain(template + ': text: set');
     expect(out).toContain(template + ': eol: lf');
+  });
+});
+
+describe('borde: CAA del dominio', () => {
+  // Las CA con certificados vigentes en la zona (medido en Certificate Transparency, ver dns.tf):
+  // Amazon con los cuatro nombres que ACM documenta, y Let's Encrypt (irc hereda este CAA).
+  const EMISORES = ['amazon.com', 'amazonaws.com', 'amazontrust.com', 'awstrust.com', 'letsencrypt.org'];
+  const body = resourceBody(read(EDGE + '/dns.tf'), 'aws_route53_record', 'caa');
+  const lista = body.match(/^\s*records\s*=\s*\[([^\]]*)\]/m);
+  // Cada literal de la lista, sin las comillas de HCL y con \" ya des-escapado.
+  const records = lista
+    ? [...lista[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1].replace(/\\"/g, '"'))
+    : [];
+
+  it('está en el apex, es CAA y tiene TTL 3600', () => {
+    expect(body).toMatch(/^\s*name\s*=\s*var\.domain\s*$/m);
+    expect(body).toMatch(/^\s*type\s*=\s*"CAA"\s*$/m);
+    expect(body).toMatch(/^\s*ttl\s*=\s*3600\s*$/m);
+  });
+
+  it('no pisa un CAA que ya existiera fuera del estado (allow_overwrite = false)', () => {
+    expect(body).toMatch(/^\s*allow_overwrite\s*=\s*false\s*$/m);
+  });
+
+  it.each(EMISORES)('autoriza a %s (tiene certificados vigentes en la zona)', (ca) => {
+    expect(records).toContain('0 issue "' + ca + '"');
+  });
+
+  it('no trae issuewild, iodef, flags críticos ni otra CA sin certificado en uso', () => {
+    expect([...records].sort()).toEqual(EMISORES.map((ca) => '0 issue "' + ca + '"').sort());
   });
 });
