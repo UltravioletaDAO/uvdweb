@@ -42,6 +42,22 @@ Plataforma de aplicación y gestión para UltraVioleta DAO, la élite de Web3 en
   los iframes de la app, la Permissions-Policy y el precache de offline) y
   `scripts/checkBuildArtifacts.js` (sin script inline en el HTML de `build/`).
 
+### 📜 CAA: qué CA puede emitir certificados para el dominio (`infra/terraform/edge/dns.tf`)
+- **Antes**: la zona `ultravioletadao.xyz` no tenía CAA: cualquier CA pública podía emitir para
+  el dominio y para cada subdominio sin CAA propio.
+- **Ahora**: `aws_route53_record.caa` en el apex (TTL 3600) autoriza solo a Amazon (`amazon.com`,
+  `amazonaws.com`, `amazontrust.com`, `awstrust.com`, los nombres que documenta ACM), a Let's
+  Encrypt (`letsencrypt.org`) y a Google Trust Services (`pki.goog`). Sin `issuewild`: `issue`
+  gobierna también los comodines.
+- **Por qué esa lista**: el CAA del apex vale para cada subdominio que no tenga uno propio (un
+  CNAME usa el del destino si lo publica), también los de otras pilas. Se midió en Certificate
+  Transparency qué CA emite los certificados de la zona: Amazon salvo `irc` (Let's Encrypt; su
+  CNAME apunta a un destino sin CAA, así que hereda este), `vault` (Let's Encrypt) y `bingo`
+  (Vercel, que alterna Let's Encrypt y GTS). Una CA en uso que falte no rompe nada al aplicar:
+  rompe la próxima renovación de ese certificado. El comentario de `dns.tf` dice cómo volver a medir.
+- **Tests**: `run "caa_nombra_a_cada_emisor_en_uso"` en `infra/terraform/edge/tests/borde.tftest.hcl`
+  y `describe('borde: CAA del dominio')` en `src/infra/__tests__/edgeTerraform.test.js` (corre en el CI).
+
 ## 📜 Términos del Servicio — /terms (Septiembre 2026)
 
 Página de términos mínimos de la casa, en los 4 idiomas del sitio. La publica
