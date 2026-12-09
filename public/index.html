@@ -24,22 +24,10 @@
     <link rel="preload" href="%PUBLIC_URL%/logo.png" as="image" type="image/png">
     <link rel="preload" href="%PUBLIC_URL%/manifest.json" as="fetch" crossorigin="anonymous">
 
-    <!-- Google tag (gtag.js) - Deferred for performance -->
-    <script>
-      // Defer Google Analytics until after page load
-      window.addEventListener('load', function() {
-        var script = document.createElement('script');
-        script.src = 'https://www.googletagmanager.com/gtag/js?id=G-R2HHE9BR62';
-        script.async = true;
-        document.head.appendChild(script);
+    <!-- Google tag (gtag.js) - loaded after window load for performance. No inline scripts in
+         this file: the Content-Security-Policy (customHttp.yml) has no 'unsafe-inline' for scripts. -->
+    <script defer src="%PUBLIC_URL%/js/gtag-init.js"></script>
 
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-R2HHE9BR62');
-      });
-    </script>
-    
     <!-- Favicons -->
     <link rel="icon" type="image/x-icon" href="%PUBLIC_URL%/favicon.ico" />
     <link rel="icon" type="image/png" sizes="16x16" href="%PUBLIC_URL%/favicon-16x16.png" />
@@ -193,28 +181,7 @@
       <!-- Loading spinner for better perceived performance -->
       <div class="loading-spinner" id="initial-loader"></div>
     </div>
-    <script>
-      // Remove loader once app is mounted
-      window.addEventListener('DOMContentLoaded', function() {
-        setTimeout(function() {
-          var loader = document.getElementById('initial-loader');
-          if (loader) loader.style.display = 'none';
-        }, 100);
-      });
-
-      // Register Service Worker for offline support and caching
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function() {
-          navigator.serviceWorker.register('/service-worker.js').then(
-            function(registration) {
-              console.log('ServiceWorker registered:', registration && registration.scope);
-            },
-            function(err) {
-              console.log('ServiceWorker registration failed:', err);
-            }
-          );
-        });
-      }
-    </script>
+    <!-- Hides the loader once the DOM is ready and registers the service worker. -->
+    <script defer src="%PUBLIC_URL%/js/boot.js"></script>
   </body>
 </html> 

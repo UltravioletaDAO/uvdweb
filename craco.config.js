@@ -9,6 +9,13 @@ if (process.env.GENERATE_SOURCEMAP !== 'true') {
   process.env.GENERATE_SOURCEMAP = 'false';
 }
 
+// The Content-Security-Policy in customHttp.yml allows no inline scripts, so the webpack
+// runtime must stay an external file. CRA inlines it into index.html whenever its file name
+// matches /runtime-.+[.]js/ (the default `runtime-main`); the runtimeChunk name below avoids
+// that today, and this keeps it so if that name ever changes (an inlined runtime would be
+// blocked by the CSP and leave a blank page).
+process.env.INLINE_RUNTIME_CHUNK = 'false';
+
 const path = require('path');
 const TerserPlugin = require('terser-webpack-plugin');
 const CompressionPlugin = require('compression-webpack-plugin');

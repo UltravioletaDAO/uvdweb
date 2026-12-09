@@ -54,7 +54,8 @@ jobs:
           REACT_APP_STREAM_SUMMARIES_API: https://api.ultravioletadao.xyz
 
       # 4. Health check del artefacto. checkBuildArtifacts falla si build/ trae source maps
-      #    (Amplify publica build/ entero: un .map expone el código fuente).
+      #    (Amplify publica build/ entero: un .map expone el código fuente) o un HTML con script
+      #    inline (la CSP de customHttp.yml no tiene 'unsafe-inline': el navegador lo bloquearía).
       - name: Verificar build
         run: |
           test -f build/index.html || { echo "ERROR: falta build/index.html"; exit 1; }
