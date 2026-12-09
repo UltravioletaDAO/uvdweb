@@ -88,14 +88,14 @@ run "caa_nombra_a_cada_emisor_en_uso" {
 
   assert {
     condition = alltrue([
-      for ca in ["amazon.com", "amazonaws.com", "amazontrust.com", "awstrust.com", "letsencrypt.org"] :
+      for ca in ["amazon.com", "amazonaws.com", "amazontrust.com", "awstrust.com", "letsencrypt.org", "pki.goog"] :
       contains(aws_route53_record.caa.records, "0 issue \"${ca}\"")
     ])
-    error_message = "Falta un emisor con certificados vigentes en la zona (Amazon: los cuatro nombres de ACM; Let's Encrypt: irc): su próxima renovación fallaría."
+    error_message = "Falta un emisor que renueva certificados en la zona (Amazon: los cuatro nombres de ACM; Let's Encrypt: irc; GTS: bingo vía Vercel): su próxima renovación fallaría."
   }
 
   assert {
-    condition     = length(aws_route53_record.caa.records) == 5
+    condition     = length(aws_route53_record.caa.records) == 6
     error_message = "El CAA trae un valor que este test no conoce (issuewild, iodef, un flag 128 u otra CA): sumarlo a propósito, aquí y en dns.tf, con el certificado que lo necesita."
   }
 }
