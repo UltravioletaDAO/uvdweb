@@ -1,3 +1,21 @@
+// Production source maps are opt-in. CRA emits them unless GENERATE_SOURCEMAP is exactly
+// 'false', and the Amplify build never sets it (.env.example is not read by the build), so
+// every deploy published /static/**/*.map with the original sources. craco loads this file
+// before react-scripts reads the variable (webpack.config.js evaluates it at require time),
+// so setting it here covers Amplify, CI and local builds on any OS. To debug a production
+// bundle locally, export GENERATE_SOURCEMAP=true in the shell (a .env file is loaded after
+// this point and cannot opt in). The CI "Verificar build" step fails if a .map reappears.
+if (process.env.GENERATE_SOURCEMAP !== 'true') {
+  process.env.GENERATE_SOURCEMAP = 'false';
+}
+
+// The Content-Security-Policy in customHttp.yml allows no inline scripts, so the webpack
+// runtime must stay an external file. CRA inlines it into index.html whenever its file name
+// matches /runtime-.+[.]js/ (the default `runtime-main`); the runtimeChunk name below avoids
+// that today, and this keeps it so if that name ever changes (an inlined runtime would be
+// blocked by the CSP and leave a blank page).
+process.env.INLINE_RUNTIME_CHUNK = 'false';
+
 const path = require('path');
 const TerserPlugin = require('terser-webpack-plugin');
 const CompressionPlugin = require('compression-webpack-plugin');

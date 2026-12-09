@@ -11,6 +11,9 @@ frontend:
     build:
       commands:
         - npm run build
+        # Fails the deploy (the live version stays up) if build/ is not fit to publish, e.g. it
+        # contains source maps. What it checks: scripts/checkBuildArtifacts.js.
+        - node scripts/checkBuildArtifacts.js build
   artifacts:
     baseDirectory: build
     files:

@@ -2,6 +2,46 @@
 
 Plataforma de aplicación y gestión para UltraVioleta DAO, la élite de Web3 en Latinoamérica.
 
+## 🔒 Seguridad del artefacto publicado (Diciembre 2026)
+
+### 🗺️ Sin source maps públicos
+- Amplify publica `build/` entero. CRA genera los `.map` salvo que
+  `GENERATE_SOURCEMAP` sea exactamente `false`, y el build de Amplify no la seteaba
+  (el `GENERATE_SOURCEMAP=false` de `.env.example` no lo lee ningún build): cada deploy
+  publicaba `/static/**/*.map` con el código fuente original.
+- **Dónde se apaga**: al principio de `craco.config.js`. craco carga ese archivo antes
+  de que react-scripts lea la variable, así que vale para Amplify, el CI y cualquier
+  build local, en cualquier sistema operativo.
+- **Para depurar un bundle de producción en local**: `GENERATE_SOURCEMAP=true npm run build`
+  (en el entorno del shell; un `.env` se carga después y no alcanza).
+- **Guarda**: `scripts/checkBuildArtifacts.js` falla si `build/` trae un `.map` o un bundle
+  que enlaza uno (`sourceMappingURL`). Lo corren el build de Amplify (`amplify.yml`: si falla,
+  no se despliega y queda la versión publicada) y el paso «Verificar build» del frontend-ci.
+- **Test**: `src/infra/__tests__/sourceMaps.test.js` (el apagado en craco, que Amplify
+  construye por craco, el chequeo del artefacto y que Amplify y el CI lo corran).
+
+### 🛡️ CSP aplicada y Permissions-Policy (`customHttp.yml`)
+- **`Content-Security-Policy` (aplicada)**: `script-src` sin `'unsafe-inline'`, más
+  `worker-src`, `object-src 'none'`, `base-uri 'self'` y `frame-ancestors 'self'`. Es lo que
+  frena un XSS por markup inyectado. Lleva `'unsafe-eval'` porque `@snapshot-labs/snapshot.js`
+  compila sus validadores (ajv) con `new Function` al importarse: sin eso `/snapshot` no carga.
+- **`Content-Security-Policy-Report-Only`**: la política completa (connect-src, frame-src,
+  img-src...), lista para pasar a aplicada. Sigue en Report-Only porque los flujos de wallet
+  (conexión, firma, WalletConnect) y la ejecución del swap no se pueden medir en headless.
+- **`Permissions-Policy`**: apaga cámara, micrófono, geolocalización, pagos, USB, HID, serie y
+  Bluetooth (nada del bundle los usa). No toca fullscreen, portapapeles, compartir, passkeys ni
+  autoplay, que la app o sus iframes sí usan.
+- **Sin script inline**: lo que había en `public/index.html` y `public/offline.html` vive en
+  `public/js/` (`gtag-init.js`, `boot.js`, `offline.js`); el service worker precachea
+  `offline.js`. `craco.config.js` fija `INLINE_RUNTIME_CHUNK=false` para que CRA nunca inline el
+  runtime de webpack.
+- **Para agregar un servicio externo**: sumar su origen a la directiva que corresponda en las
+  dos políticas (si la aplicada la tiene) y correr `npm test`.
+- **Guardas**: `src/infra/__tests__/securityHeaders.test.js` (sin script inline en
+  `public/*.html`, mínimos de la CSP aplicada, que las dos políticas permitan los endpoints y
+  los iframes de la app, la Permissions-Policy y el precache de offline) y
+  `scripts/checkBuildArtifacts.js` (sin script inline en el HTML de `build/`).
+
 ## 📜 Términos del Servicio — /terms (Septiembre 2026)
 
 Página de términos mínimos de la casa, en los 4 idiomas del sitio. La publica

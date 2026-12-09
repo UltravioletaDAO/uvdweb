@@ -14,7 +14,9 @@ const STATIC_ASSETS = [
   '/logo.png',
   '/logo192.png',
   '/logo512.png',
-  '/offline.html'
+  '/offline.html',
+  // offline.html's script (no inline scripts under the CSP): must be cached to work offline
+  '/js/offline.js'
 ];
 
 // Dynamic cache for API responses

@@ -204,7 +204,7 @@
             and access real-time data.
         </p>
 
-        <button class="retry-button" onclick="window.location.reload()">
+        <button type="button" class="retry-button" id="retry-button">
             Try Again
         </button>
 
@@ -231,18 +231,7 @@
         </div>
     </div>
 
-    <script>
-        // Check connection status periodically
-        setInterval(() => {
-            if (navigator.onLine) {
-                window.location.reload();
-            }
-        }, 5000);
-
-        // Listen for online event
-        window.addEventListener('online', () => {
-            window.location.reload();
-        });
-    </script>
+    <!-- Retry button and auto-reload. External file: the CSP has no 'unsafe-inline' for scripts. -->
+    <script src="/js/offline.js"></script>
 </body>
 </html>
