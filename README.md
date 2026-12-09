@@ -2,6 +2,24 @@
 
 Plataforma de aplicación y gestión para UltraVioleta DAO, la élite de Web3 en Latinoamérica.
 
+## 🔒 Seguridad del artefacto publicado (Diciembre 2026)
+
+### 🗺️ Sin source maps públicos
+- Amplify publica `build/` entero. CRA genera los `.map` salvo que
+  `GENERATE_SOURCEMAP` sea exactamente `false`, y el build de Amplify no la seteaba
+  (el `GENERATE_SOURCEMAP=false` de `.env.example` no lo lee ningún build): cada deploy
+  publicaba `/static/**/*.map` con el código fuente original.
+- **Dónde se apaga**: al principio de `craco.config.js`. craco carga ese archivo antes
+  de que react-scripts lea la variable, así que vale para Amplify, el CI y cualquier
+  build local, en cualquier sistema operativo.
+- **Para depurar un bundle de producción en local**: `GENERATE_SOURCEMAP=true npm run build`
+  (en el entorno del shell; un `.env` se carga después y no alcanza).
+- **Guarda**: `scripts/checkBuildArtifacts.js` falla si `build/` trae un `.map` o un bundle
+  que enlaza uno (`sourceMappingURL`). Lo corren el build de Amplify (`amplify.yml`: si falla,
+  no se despliega y queda la versión publicada) y el paso «Verificar build» del frontend-ci.
+- **Test**: `src/infra/__tests__/sourceMaps.test.js` (el apagado en craco, que Amplify
+  construye por craco, el chequeo del artefacto y que Amplify y el CI lo corran).
+
 ## 📜 Términos del Servicio — /terms (Septiembre 2026)
 
 Página de términos mínimos de la casa, en los 4 idiomas del sitio. La publica
